@@ -1855,3 +1855,280 @@ body {
     font-size: 10px;
   }
 }
+
+:root {
+  --ink: #17324d;
+  --muted: #64788c;
+  --paper: #f4f9fd;
+  --card: #fff;
+  --line: #dce8f2;
+  --green: #005b99;
+  --soft: #eaf4fb;
+  --shadow: 0 12px 30px rgb(18 55 84 / 7%);
+  --city-green: #005b99;
+}
+
+body {
+  background: linear-gradient(180deg, #fff 0%, var(--paper) 100%);
+  color: var(--ink);
+}
+
+.top {
+  border-bottom-color: var(--line);
+  background: #fff;
+}
+
+.mark {
+  background: #e8f3fb;
+}
+
+.hero {
+  background: #eaf4fb;
+}
+
+.hero::after {
+  background:
+    linear-gradient(90deg, #eaf4fb 0%, rgb(234 244 251 / 0%) 48%),
+    url("https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=1200&q=85") center 55% / cover;
+}
+
+.eyebrow,
+.recipe-detail-kicker {
+  color: #005b99;
+}
+
+.hero h1 {
+  color: #17324d;
+}
+
+.hero p {
+  color: #5e748a;
+}
+
+.badge {
+  border-color: rgb(255 255 255 / 85%);
+  background: rgb(255 255 255 / 94%);
+  color: #294a66;
+}
+
+.controls,
+.stores-box,
+.account-panel,
+.account-section {
+  background: #fff;
+}
+
+.field label,
+.store-note,
+.account-auth-form label,
+.recipe-fields > label,
+.recipe-number-fields label {
+  color: #64788c;
+}
+
+.field input,
+.account-auth-form input,
+.recipe-fields input,
+.recipe-fields textarea {
+  border-color: var(--line);
+  background: #fff;
+}
+
+.field input:focus,
+.account-auth-form input:focus,
+.recipe-fields input:focus,
+.recipe-fields textarea:focus {
+  border-color: #4388b5;
+  outline-color: rgb(0 91 153 / 24%);
+  box-shadow: 0 0 0 3px rgb(0 91 153 / 12%);
+}
+
+.tab {
+  border-color: var(--line);
+  background: #fff;
+  color: #64788c;
+}
+
+.tab.active,
+.account-mode.active {
+  border-color: #bdd9ec;
+  background: #eaf4fb;
+  color: #005b99;
+}
+
+.store {
+  border-color: var(--line);
+  background: #fff;
+}
+
+.store:hover {
+  border-color: #b6d2e6;
+  background: #f8fcff;
+}
+
+.ai-button,
+.account-trigger {
+  border-color: #005b99;
+  background: #005b99;
+  color: #fff;
+}
+
+.ai-button:hover,
+.account-trigger:hover {
+  background: #004a7c;
+}
+
+.recipe,
+.ai-recipe,
+.community-recipe,
+.recipe-detail-panel {
+  border-color: var(--line);
+  background: #fff;
+}
+
+.recipe:hover {
+  border-color: #b6d2e6;
+  box-shadow: 0 13px 28px rgb(18 55 84 / 10%);
+}
+
+.recipe.featured,
+.recipe.featured:hover {
+  border-color: #8db9d7;
+}
+
+.dish-visual,
+.recipe-detail-visual,
+.community-photo {
+  background: #eaf4fb;
+}
+
+.tag,
+.cost.winner {
+  background: #eaf4fb;
+  color: #14577f;
+}
+
+.cost.winner b,
+.cost.winner .cost-bar i,
+.fine.within-budget,
+.community-cost {
+  color: #005b99;
+}
+
+.cost.winner .cost-bar i {
+  background-color: #1683bd;
+}
+
+.btn {
+  background: #005b99;
+  color: #fff;
+}
+
+.btn:hover {
+  background: #004a7c;
+}
+
+.btn.secondary,
+.recipe-bottom .btn:first-child,
+.community-save.is-saved,
+.save-recipe.is-saved {
+  border-color: #c9ddeb;
+  background: #eaf4fb;
+  color: #14577f;
+}
+
+.btn.secondary:hover,
+.recipe-bottom .btn:first-child:hover {
+  background: #dceef8;
+}
+
+.recipe-bottom .btn.secondary {
+  border-color: #005b99;
+  background: #005b99;
+  color: #fff;
+}
+
+.recipe-bottom .btn.secondary:hover {
+  background: #004a7c;
+}
+
+.notice {
+  border-color: #cfe2f0;
+  border-left-color: #4388b5;
+  background: #eff7fc;
+  color: #355b77;
+}
+
+.notice strong,
+.links,
+.text-action {
+  color: #005b99;
+}
+
+.publication-consent {
+  border-color: var(--line);
+  background: #f4f9fd;
+  color: #294a66;
+}
+
+.publication-consent input,
+.store input,
+.recipe-ingredient-list input {
+  accent-color: #005b99;
+}
+
+.account-close,
+.save-recipe {
+  border-color: var(--line);
+  background: #fff;
+  color: #45647c;
+}
+
+.recipe-ingredient-list li,
+.account-recipe {
+  border-color: var(--line);
+}
+
+.recipe-detail-steps li::before {
+  background: #eaf4fb;
+  color: #005b99;
+}
+
+.recipe-dialog-header {
+  background: rgb(255 255 255 / 94%);
+}
+
+.toast {
+  background: #17324d;
+}
+
+.store-logo-slot.prisma-logo-slot {
+  width: 48px;
+  flex-basis: 48px;
+}
+
+.store .prisma-logo {
+  width: 36px;
+  height: 40px;
+}
+
+.store:nth-child(1) {
+  border-left-color: #008c45;
+  background: #f5faf6;
+}
+
+.store:nth-child(1):has(input:checked) {
+  border-color: #008c45;
+  background: #edf7ef;
+  box-shadow: inset 3px 0 #008c45;
+}
+
+.store:nth-child(2) {
+  border-left-color: #ff6100;
+}
+
+.store:nth-child(2):has(input:checked) {
+  border-color: #ff6100;
+  background: #fff5ee;
+  box-shadow: inset 3px 0 #ff6100;
+}
