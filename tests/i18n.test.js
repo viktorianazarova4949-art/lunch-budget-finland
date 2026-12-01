@@ -7,6 +7,7 @@ import {
   formatDate,
   getSupportedLanguage
 } from '../src/i18n/index.js';
+import { accountCopy } from '../src/i18n/account.js';
 
 test('language switching supports ru, fi, en and sv only', () => {
   assert.equal(getSupportedLanguage('ru'), 'ru');
@@ -25,6 +26,40 @@ test('Gemini recipe controls have translations in every supported language', () 
     assert.ok(copy[language].aiButton);
     assert.ok(copy[language].aiMissingKey);
     assert.ok(copy[language].aiResultsLabel);
+  }
+});
+
+test('full-page recipe view labels are translated in every supported language', () => {
+  const requiredKeys = [
+    'recipeBack',
+    'recipeShoppingTitle',
+    'recipeShoppingHint',
+    'recipeDirectionsTitle',
+    'recipePriceTitle'
+  ];
+  for (const language of ['ru', 'fi', 'en', 'sv']) {
+    for (const key of requiredKeys) assert.ok(copy[language][key]);
+  }
+});
+
+test('account and recipe-sharing controls are translated in every supported language', () => {
+  const requiredKeys = [
+    'open',
+    'title',
+    'login',
+    'register',
+    'savedTitle',
+    'newRecipe',
+    'publishConsent',
+    'confirmPublish',
+    'withdraw',
+    'publicTitle',
+    'myRecipesEmpty',
+    'close',
+    'requestError'
+  ];
+  for (const language of ['ru', 'fi', 'en', 'sv']) {
+    for (const key of requiredKeys) assert.ok(accountCopy[language][key]);
   }
 });
 

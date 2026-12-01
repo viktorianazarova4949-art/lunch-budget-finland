@@ -38,6 +38,19 @@ export function isWithinBudget(cost, budget) {
   return amount <= limit;
 }
 
+export function sortDishesByBudget(dishes, budget) {
+  if (!Array.isArray(dishes)) return [];
+  return [...dishes].sort((left, right) => {
+    const leftCost = Math.min(...Object.values(left.costs || {}));
+    const rightCost = Math.min(...Object.values(right.costs || {}));
+    const leftFits = isWithinBudget(leftCost, budget);
+    const rightFits = isWithinBudget(rightCost, budget);
+    if (leftFits !== rightFits) return leftFits ? -1 : 1;
+    if (leftCost === rightCost) return 0;
+    return leftCost - rightCost;
+  });
+}
+
 export function calculateBasketCost(prices) {
   if (!Array.isArray(prices)) return 0;
   return roundCurrency(prices.reduce((total, price) => total + Number(price || 0), 0));

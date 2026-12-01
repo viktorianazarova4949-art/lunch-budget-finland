@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { dishes } from '../src/data/dishes.js';
 import { demoPrices } from '../src/data/prices.js';
 import { dishPhotos, dishPhotoCredits } from '../src/data/photos.js';
+import { recipeInstructions } from '../src/data/recipe-instructions.js';
 import { mealCopy } from '../src/i18n/index.js';
 
 test('every recipe has unique data, demo prices and translations', () => {
@@ -20,6 +21,10 @@ test('every recipe has unique data, demo prices and translations', () => {
 
     for (const translations of Object.values(mealCopy)) {
       assert.equal(translations[dish.id]?.length, 4, `${dish.id} should have a complete translation`);
+    }
+    for (const instructions of Object.values(recipeInstructions)) {
+      assert.ok(instructions[dish.id]?.length >= 2, `${dish.id} should have cooking instructions`);
+      assert.ok(instructions[dish.id].every((step) => typeof step === 'string' && step.length > 0));
     }
   }
 });

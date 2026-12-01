@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f7f4">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f1e9">
 <title>Обед по карману — сравнение продуктовых цен</title>
 <link rel="stylesheet" href="./src/styles/variables.css">
 <link rel="stylesheet" href="./src/styles/global.css">
@@ -11,21 +11,71 @@
 <link rel="stylesheet" href="./src/styles/refresh.css">
 </head>
 <body>
-<header class="wrap top"><div class="brand"><span class="mark">🍲</span> Обед по карману</div><div class="head-actions"><select class="language" id="language" aria-label="Language"><option value="ru">Русский</option><option value="fi">Suomi</option><option value="en">English</option><option value="sv">Svenska</option></select><div class="today" id="today"></div></div></header>
+<header class="wrap top"><div class="brand"><span class="mark">🍲</span> Обед по карману</div><div class="head-actions"><select class="language" id="language" aria-label="Language"><option value="ru">Русский</option><option value="fi">Suomi</option><option value="en">English</option><option value="sv">Svenska</option></select><div class="today" id="today"></div><button class="account-trigger" id="accountToggle" type="button">Войти</button></div></header>
 <main class="wrap">
 <section class="hero"><div><div class="eyebrow">Умная корзина · Финляндия</div><h1>Вкусный обед<br>в рамках бюджета.</h1><p>Подберите блюда на нужное число человек и сравните примерную стоимость продуктов в магазинах рядом.</p></div><div class="badge">Сравнение: Prisma · K‑Citymarket · Lidl</div></section>
+<section class="account-panel" id="accountPanel" hidden aria-labelledby="accountPanelTitle">
+<div class="account-panel-head"><div><h2 id="accountPanelTitle"></h2><p id="accountPanelIntro"></p></div><button class="account-close" id="accountClose" type="button" aria-label="Close">×</button></div>
+<div id="authView">
+<div class="account-modes"><button class="account-mode active" id="loginMode" data-auth-mode="login" type="button"></button><button class="account-mode" id="registerMode" data-auth-mode="register" type="button"></button></div>
+<form class="account-auth-form" id="authForm">
+<label for="accountEmail" id="accountEmailLabel"></label><input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+<label for="accountPassword" id="accountPasswordLabel"></label><input id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required><p class="account-hint" id="accountPasswordHint"></p>
+<div class="account-status" id="authStatus" role="status" aria-live="polite"></div><button class="btn" id="authSubmit" type="submit"></button>
+</form>
+</div>
+<div id="profileView" hidden>
+<div class="account-user"><span id="profileEmail"></span><button class="btn secondary" id="logoutButton" type="button"></button></div>
+<div class="account-grid">
+<section class="account-section"><h3 id="savedRecipesTitle"></h3><div id="savedRecipes"></div></section>
+<section class="account-section"><h3 id="myRecipesTitle"></h3><div id="myRecipes"></div></section>
+<section class="account-section recipe-editor"><h3 id="newRecipeTitle"></h3>
+<form id="recipeForm">
+<div class="recipe-fields">
+<label for="recipeTitle" id="recipeTitleLabel"></label><input id="recipeTitle" name="title" minlength="3" maxlength="100" required>
+<label for="recipeDescription" id="recipeDescriptionLabel"></label><textarea id="recipeDescription" name="description" rows="2" maxlength="500" required></textarea>
+<div class="recipe-number-fields"><div><label for="recipePrep" id="recipePrepLabel"></label><input id="recipePrep" name="prepMinutes" type="number" min="1" max="600" step="1" required></div><div><label for="recipeServings" id="recipeServingsLabel"></label><input id="recipeServings" name="servings" type="number" min="1" max="50" step="1" required></div><div><label for="recipeCost" id="recipeCostLabel"></label><input id="recipeCost" name="estimatedCost" type="number" min="0" max="10000" step="0.01"></div></div>
+<label for="recipePhoto" id="recipePhotoLabel"></label><input id="recipePhoto" name="photoUrl" type="url" pattern="https://.*">
+<label for="recipeIngredients" id="recipeIngredientsLabel"></label><textarea id="recipeIngredients" name="ingredients" rows="4" maxlength="6500" required></textarea>
+<label for="recipeInstructions" id="recipeInstructionsLabel"></label><textarea id="recipeInstructions" name="instructions" rows="5" maxlength="12000" required></textarea>
+<p class="account-hint" id="recipeLinesHint"></p>
+<label class="publication-consent"><input id="recipeConsent" name="consentToPublish" type="checkbox"><span><strong id="publishConsentLabel"></strong><small id="publishConsentHint"></small></span></label>
+<div class="account-status" id="recipeStatus" role="status" aria-live="polite"></div><button class="btn" id="addRecipeButton" type="submit"></button>
+</div>
+</form>
+</section>
+</div>
+</div>
+</section>
 <section class="panel">
 <div class="controls"><h2>Ваш план на сегодня</h2><div class="fields"><div class="field"><label for="budget">Бюджет, €</label><input id="budget" type="number" min="1" max="500" value="20" step="1"></div><div class="field"><label for="people">Количество человек</label><input id="people" type="number" min="1" max="20" value="4" step="1"></div></div><div class="tabrow"><button class="tab active" data-filter="all">Все блюда</button><button class="tab" data-filter="vegetarian">Вегетарианские</button><button class="tab" data-filter="quick">До 30 минут</button></div></div>
-<div class="stores-box"><h2>Сравнить магазины</h2><div class="store-list"><label class="store"><input type="checkbox" checked value="prisma"><span class="logo pr">S</span><span class="store-label">Prisma<span class="store-note">Цены могут зависеть от филиала</span></span></label><label class="store"><input type="checkbox" checked value="citymarket"><span class="logo ks">K</span><span class="store-label">K‑Citymarket<span class="store-note">Выберите магазин на K‑Ruoka</span></span></label><label class="store"><input type="checkbox" checked value="lidl"><span class="logo ld">L</span><span class="store-label">Lidl<span class="store-note">Ориентировочная оценка</span></span></label></div></div>
+<div class="stores-box"><h2>Сравнить магазины</h2><div class="store-list">
+<label class="store"><input type="checkbox" checked value="prisma"><span class="store-logo-slot"><svg class="logo prisma-logo" viewBox="0 0 130 40" aria-hidden="true"><path fill="#ed1c24" d="M12 1 23 19H1z"/><path fill="#f7941d" d="M1 21h22L12 39z"/><path fill="#ffca05" d="M24 21 35 39H13z"/><text x="34" y="31" fill="#007c42" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="-1">PRISMA</text></svg></span><span class="store-label">Prisma<span class="store-note">Цены могут зависеть от филиала</span></span></label>
+<label class="store"><input type="checkbox" checked value="citymarket"><span class="store-logo-slot"><svg class="logo k-ruoka-logo" viewBox="0 0 130 40" aria-hidden="true"><text x="2" y="31" fill="#75432f" font-family="Arial,sans-serif" font-size="34" font-weight="800" letter-spacing="-3">K</text><path d="M3 35h23" stroke="#75432f" stroke-width="2"/><text x="30" y="31" fill="#75432f" font-family="Arial,sans-serif" font-size="29" font-weight="700" letter-spacing="-1.4">Ruoka</text></svg></span><span class="store-label">K‑Citymarket<span class="store-note">Выберите магазин на K‑Ruoka</span></span></label>
+<label class="store"><input type="checkbox" checked value="lidl"><span class="store-logo-slot"><svg class="logo lidl-logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" fill="#0050aa"/><circle cx="24" cy="24" r="20" fill="#fff000" stroke="#e30613" stroke-width="2.5"/><text x="6" y="30" fill="#e30613" font-family="Arial,sans-serif" font-size="21" font-weight="900">L</text><text x="17" y="30" fill="#0050aa" font-family="Arial,sans-serif" font-size="19" font-weight="900">i</text><text x="22" y="30" fill="#e30613" font-family="Arial,sans-serif" font-size="20" font-weight="900">d</text><text x="34" y="30" fill="#0050aa" font-family="Arial,sans-serif" font-size="20" font-weight="900">l</text></svg></span><span class="store-label">Lidl<span class="store-note">Ориентировочная оценка</span></span></label>
+</div></div>
 </section>
 <div class="section-head"><div class="section-title"><h2>Что приготовить</h2><span id="resultCount"></span></div><button class="btn ai-button" id="aiIdeas" type="button" aria-controls="aiResults">✨ Идеи сезона от Gemini</button></div>
 <p class="ai-note" id="aiNote"></p>
 <div class="ai-status" id="aiStatus" role="status" aria-live="polite"></div>
 <section class="ai-results" id="aiResults" aria-label="Идеи блюд"></section>
 <section id="results" class="results"></section>
+<section class="community-section" aria-labelledby="communityTitle"><div class="section-head"><div class="section-title"><h2 id="communityTitle"></h2></div></div><section class="community-recipes" id="communityRecipes"></section></section>
 <div class="notice"><span>ℹ️</span><div><strong>Демонстрационный прототип.</strong> Цены в карточках примерные и не загружаются из магазинов в реальном времени. Для точного сравнения нужны цены выбранного филиала Prisma или K‑Citymarket; у Lidl каталог может быть недоступен онлайн. Проверяйте стоимость и наличие перед покупкой.</div></div>
 <footer class="foot"><span>Расчёт корзины на число порций · суммы округлены до центов</span><span><a class="links" target="_blank" rel="noreferrer" href="https://www.s-kaupat.fi/">Открыть S‑kaupat ↗</a>　<a class="links" target="_blank" rel="noreferrer" href="https://www.k-ruoka.fi/">Открыть K‑Ruoka ↗</a>　<a class="links" target="_blank" rel="noreferrer" href="https://www.lidl.fi/">Открыть Lidl ↗</a></span></footer>
-</main><div class="toast" id="toast"></div>
+</main>
+<dialog class="recipe-dialog" id="recipeDialog" aria-labelledby="recipeDialogTitle">
+  <div class="recipe-dialog-shell">
+    <header class="recipe-dialog-header">
+      <button class="recipe-dialog-back" id="recipeDialogClose" type="button">
+        <span aria-hidden="true">←</span><span id="recipeBackLabel"></span>
+      </button>
+      <span class="recipe-dialog-brand" id="recipeDialogBrand">🍲 Lunch on a budget</span>
+    </header>
+    <div class="recipe-detail-content" id="recipeDetailContent"></div>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
 <script type="module" src="./src/main.js"></script>
 </body></html>
 

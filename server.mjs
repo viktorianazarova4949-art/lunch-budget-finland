@@ -1,13 +1,22 @@
-import { createServer } from 'node:http';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dishes } from './src/data/dishes.js';
+import { AccountError, createAccountService } from './src/services/account-service.js';
+import { createPostgresAccountService } from './src/services/postgres-account-service.js';
 import {
   parseSeasonalRecipes,
   validateSeasonalRecipeInput
 } from './src/services/seasonal-recipe-service.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const sessionCookieName = 'lunch_session';
+const sessionMaxAge = 7 * 24 * 60 * 60;
+const authAttemptLimit = 10;
+const authWindowMs = 15 * 60 * 1000;
+const authAttempts = new Map();
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -62,7 +71,7 @@ function sendJson(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
-async function readJsonBody(request) {
+async function readJsonBody(request, maxBytes = 4096) {
   if (!request.headers['content-type']?.includes('application/json')) {
     throw new HttpError(415, 'json_required');
   }
@@ -71,7 +80,7 @@ async function readJsonBody(request) {
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > 4096) throw new HttpError(413, 'request_too_large');
+    if (size > maxBytes) throw new HttpError(413, 'request_too_large');
     chunks.push(chunk);
   }
 
@@ -80,6 +89,67 @@ async function readJsonBody(request) {
   } catch {
     throw new HttpError(400, 'invalid_json');
   }
+}
+
+function getSessionToken(request) {
+  const cookie = request.headers.cookie;
+  if (!cookie) return null;
+  const entry = cookie.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(`${sessionCookieName}=`));
+  const token = entry?.slice(sessionCookieName.length + 1);
+  return token && /^[A-Za-z0-9_-]{40,60}$/.test(token) ? token : null;
+}
+
+function setSessionCookie(response, token) {
+  const secure = (
+    process.env.NODE_ENV === 'production' ||
+    (process.env.HTTPS_CERT_PATH && process.env.HTTPS_KEY_PATH)
+  ) ? '; Secure' : '';
+  response.setHeader(
+    'Set-Cookie',
+    `${sessionCookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionMaxAge}${secure}`
+  );
+}
+
+function clearSessionCookie(response) {
+  const secure = (
+    process.env.NODE_ENV === 'production' ||
+    (process.env.HTTPS_CERT_PATH && process.env.HTTPS_KEY_PATH)
+  ) ? '; Secure' : '';
+  response.setHeader(
+    'Set-Cookie',
+    `${sessionCookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`
+  );
+}
+
+function beginAuthAttempt(request) {
+  const now = Date.now();
+  for (const [key, attempt] of authAttempts) {
+    if (now - attempt.startedAt >= authWindowMs) authAttempts.delete(key);
+  }
+  const key = request.socket.remoteAddress || 'unknown';
+  const attempt = authAttempts.get(key);
+  if (attempt && attempt.count >= authAttemptLimit) throw new HttpError(429, 'too_many_attempts');
+  authAttempts.set(key, attempt
+    ? { ...attempt, count: attempt.count + 1 }
+    : { startedAt: now, count: 1 });
+  return key;
+}
+
+function accountHttpError(error) {
+  if (!(error instanceof AccountError)) return null;
+  const status = error.code === 'email_exists' || error.code === 'recipe_limit_reached' ? 409
+    : error.code === 'invalid_credentials' ? 401
+      : error.code === 'recipe_not_found' ? 404
+        : error.code === 'account_not_found' ? 401
+          : 400;
+  return new HttpError(status, error.code);
+}
+
+async function requireAccount(request, accountService) {
+  const user = await accountService.getUser(getSessionToken(request));
+  if (!user) throw new HttpError(401, 'authentication_required');
+  return user;
 }
 
 function verifySameOrigin(request) {
@@ -241,8 +311,92 @@ async function serveStatic(request, response, pathname) {
   response.end(request.method === 'HEAD' ? undefined : content);
 }
 
-async function handleRequest(request, response) {
+async function handleRequest(request, response, accountService) {
   const requestUrl = new URL(request.url, `http://${request.headers.host || '127.0.0.1'}`);
+
+  if (requestUrl.pathname === '/api/auth/register' || requestUrl.pathname === '/api/auth/login') {
+    if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    beginAuthAttempt(request);
+    const input = await readJsonBody(request);
+    const result = requestUrl.pathname.endsWith('/register')
+      ? await accountService.register(input)
+      : await accountService.login(input);
+    setSessionCookie(response, result.token);
+    sendJson(response, requestUrl.pathname.endsWith('/register') ? 201 : 200, { user: result.user });
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/auth/logout') {
+    if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    await accountService.logout(getSessionToken(request));
+    clearSessionCookie(response);
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/public-recipes') {
+    if (request.method !== 'GET') throw new HttpError(405, 'method_not_allowed');
+    sendJson(response, 200, { recipes: await accountService.getPublicRecipes() });
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/account') {
+    if (request.method !== 'GET') throw new HttpError(405, 'method_not_allowed');
+    const user = await accountService.getUser(getSessionToken(request));
+    if (!user) {
+      sendJson(response, 200, { authenticated: false });
+      return;
+    }
+    const account = await accountService.getAccount(user.id);
+    if (!account) throw new HttpError(401, 'authentication_required');
+    sendJson(response, 200, { ...account, authenticated: true });
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/account/saved-recipes') {
+    if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    const user = await requireAccount(request, accountService);
+    const input = await readJsonBody(request);
+    sendJson(response, 200, await accountService.saveRecipe(user.id, input.recipeId, input.saved));
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/account/recipes') {
+    if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    const user = await requireAccount(request, accountService);
+    const recipe = await accountService.createRecipe(user.id, await readJsonBody(request, 32768));
+    sendJson(response, 201, { recipe });
+    return;
+  }
+
+  const publicationMatch = requestUrl.pathname.match(/^\/api\/account\/recipes\/([0-9a-f-]{36})\/publication$/i);
+  if (publicationMatch) {
+    if (request.method !== 'PATCH') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    const user = await requireAccount(request, accountService);
+    const input = await readJsonBody(request);
+    const recipe = await accountService.setPublication(
+      user.id,
+      publicationMatch[1],
+      input.consentToPublish
+    );
+    sendJson(response, 200, { recipe });
+    return;
+  }
+
+  const recipeMatch = requestUrl.pathname.match(/^\/api\/account\/recipes\/([0-9a-f-]{36})$/i);
+  if (recipeMatch) {
+    if (request.method !== 'DELETE') throw new HttpError(405, 'method_not_allowed');
+    verifySameOrigin(request);
+    const user = await requireAccount(request, accountService);
+    await accountService.deleteRecipe(user.id, recipeMatch[1]);
+    sendJson(response, 200, { ok: true });
+    return;
+  }
 
   if (requestUrl.pathname === '/api/seasonal-recipes') {
     if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
@@ -260,22 +414,78 @@ async function handleRequest(request, response) {
 }
 
 await loadLocalEnvironment();
+const accountFilePath = resolve(root, process.env.ACCOUNT_STORE_PATH || '.data/accounts.json');
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || '127.0.0.1';
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be a valid TCP port.');
 }
 
-const server = createServer((request, response) => {
-  handleRequest(request, response).catch((error) => {
-    if (error instanceof HttpError) {
-      sendJson(response, error.status, { errorCode: error.errorCode });
+const certPath = process.env.HTTPS_CERT_PATH;
+const keyPath = process.env.HTTPS_KEY_PATH;
+if (Boolean(certPath) !== Boolean(keyPath)) {
+  throw new Error('HTTPS_CERT_PATH and HTTPS_KEY_PATH must be set together.');
+}
+
+const tlsOptions = certPath && keyPath
+  ? {
+      cert: await readFile(resolve(root, certPath)),
+      key: await readFile(resolve(root, keyPath)),
+      minVersion: 'TLSv1.2'
+    }
+  : null;
+
+const accountService = process.env.DB_HOST
+  ? await createPostgresAccountService({
+    databaseConfig: {
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT || 5432),
+      database: process.env.DB_NAME,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD
+    },
+    legacyFilePath: accountFilePath,
+    dishes
+  })
+  : await createAccountService({ filePath: accountFilePath, dishes });
+
+const handleServerRequest = (request, response) => {
+  if (tlsOptions || process.env.NODE_ENV === 'production') {
+    response.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  }
+  handleRequest(request, response, accountService).catch((error) => {
+    const httpError = error instanceof HttpError ? error : accountHttpError(error);
+    if (httpError) {
+      sendJson(response, httpError.status, { errorCode: httpError.errorCode });
       return;
     }
     console.error('Request failed:', error);
     sendJson(response, 500, { errorCode: 'internal_error' });
   });
+};
+const server = tlsOptions
+  ? createHttpsServer(tlsOptions, handleServerRequest)
+  : createHttpServer(handleServerRequest);
+
+server.listen(port, host, () => {
+  const protocol = tlsOptions ? 'https' : 'http';
+  console.log(`Lunch Budget Finland running at ${protocol}://${host}:${port}`);
 });
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Lunch Budget Finland running at http://127.0.0.1:${port}`);
-});
+function shutdown() {
+  server.close((error) => {
+    if (error) {
+      console.error('Failed to close the HTTP server:', error);
+      process.exitCode = 1;
+    }
+    if (typeof accountService.close === 'function') {
+      accountService.close().catch((closeError) => {
+        console.error('Failed to close the PostgreSQL pool:', closeError);
+        process.exitCode = 1;
+      });
+    }
+  });
+}
+
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

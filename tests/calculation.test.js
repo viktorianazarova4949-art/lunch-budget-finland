@@ -8,7 +8,8 @@ import {
   compareStoreCosts,
   findCheapestStore,
   isWithinBudget,
-  roundCurrency
+  roundCurrency,
+  sortDishesByBudget
 } from '../src/services/calculation-service.js';
 
 test('calculates a dish cost for 4 servings', () => {
@@ -38,4 +39,22 @@ test('checks budget and rounds basket totals', () => {
   assert.equal(isWithinBudget(10.26, 10.25), false);
   assert.equal(calculateBasketCost([10.2, 6.9, 2.25]), 19.35);
   assert.equal(roundCurrency(9.999), 10);
+});
+
+test('ranks meals within the selected budget before alternatives', () => {
+  const dishes = [
+    { id: 'over-budget', costs: { prisma: 18, lidl: 16 } },
+    { id: 'fits-budget', costs: { prisma: 12, lidl: 10 } },
+    { id: 'cheapest-fit', costs: { prisma: 9, lidl: 8 } }
+  ];
+
+  assert.deepEqual(
+    sortDishesByBudget(dishes, 11).map((dish) => dish.id),
+    ['cheapest-fit', 'fits-budget', 'over-budget']
+  );
+  assert.deepEqual(
+    sortDishesByBudget(dishes, 20).map((dish) => dish.id),
+    ['cheapest-fit', 'fits-budget', 'over-budget']
+  );
+  assert.deepEqual(dishes.map((dish) => dish.id), ['over-budget', 'fits-budget', 'cheapest-fit']);
 });
