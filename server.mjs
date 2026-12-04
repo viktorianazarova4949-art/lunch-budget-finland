@@ -284,6 +284,7 @@ async function serveStatic(request, response, pathname) {
   const normalizedPath = pathFromRoot.replace(/\\/g, '/');
   if (
     normalizedPath !== 'index.html' &&
+    normalizedPath !== 'public-header.png' &&
     !normalizedPath.startsWith('src/') &&
     !normalizedPath.startsWith('assets/')
   ) {

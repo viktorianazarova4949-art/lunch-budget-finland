@@ -2132,3 +2132,43 @@ body {
   background: #fff5ee;
   box-shadow: inset 3px 0 #ff6100;
 }
+
+/* Finnish landscape brand artwork in the site header */
+.top {
+  position: relative;
+  min-height: 104px;
+  height: auto;
+  background-color: #f8fafc;
+  background-image: none;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 8px 24px rgb(39 74 91 / 8%);
+}
+.brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.brand-image {
+  display: block;
+  width: 184px;
+  height: 100px;
+  object-fit: contain;
+}
+.head-actions {
+  position: static;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+@media (max-width: 800px) {
+  .top { min-height: 82px; }
+  .brand-image { width: 150px; height: 82px; }
+}
+@media (max-width: 540px) {
+  .top { min-height: 72px; }
+  .brand-image { width: 112px; height: 66px; }
+  .today {
+    display: none;
+  }
+}
